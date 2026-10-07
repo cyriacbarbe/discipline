@@ -338,6 +338,21 @@ final class Moteur {
                 detail[0] = jusqua;
                 return maintenant >= jusqua;
             }
+            case Condition.DUREE_CHOISIE: {
+                JSONObject e = d.etat(c.id);
+                long fin = e.optLong("fin");
+                if (maintenant < fin) {
+                    detail[1] = fin - maintenant;
+                    return true;
+                }
+                // Une remise à zéro depuis la fin du temps choisi : plus de blocage dû.
+                long pause = fin < depuis(l, Periode.HEURE) ? 0 : e.optLong("pause");
+                if (maintenant < pause) {
+                    detail[0] = pause;
+                    return false;
+                }
+                return courante == null; // dans l'appli sans durée en cours : il faut en choisir une
+            }
             case Condition.NFC: {
                 JSONObject e = d.etat(c.id);
                 if (c.modeNfc == Condition.NFC_SESSION) {
@@ -518,6 +533,20 @@ final class Moteur {
             d.etat(c.id).put("fenetre", maintenant + 60_000L);
         } catch (Exception ignore) {
             // clé non nulle
+        }
+        d.enregistrer();
+    }
+
+    /**
+     * Durée choisie à l'ouverture : les applis de la limite sont ouvertes pendant ce temps,
+     * à l'horloge, puis bloquées aussi longtemps si {@code puisBloquer}.
+     */
+    void choisirDuree(Condition c, int minutes, boolean puisBloquer, long maintenant) {
+        long fin = maintenant + minutes * 60_000L;
+        try {
+            d.etat(c.id).put("fin", fin).put("pause", puisBloquer ? fin + minutes * 60_000L : 0);
+        } catch (Exception ignore) {
+            // clés non nulles
         }
         d.enregistrer();
     }

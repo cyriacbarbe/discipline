@@ -18,6 +18,8 @@ public class ChoixTypeActivity extends Ecran {
             {"🌙  Bloquer à certaines heures", "La nuit, au travail, pendant les repas…", Condition.TEMPS,
                     LimiteEditActivity.MODELE_HORAIRES},
             {"🤔  Réfléchir avant d’ouvrir", "Un compte à rebours, une phrase à recopier, un calcul…", Condition.FRICTION, null},
+            {"⏳  Choisir ma durée à chaque ouverture", "Une page demande pour combien de temps ; ensuite l’appli se ferme.",
+                    Condition.DUREE_CHOISIE, null},
             {"⏸  Une pause entre deux usages", "Après l’avoir fermée, attendre 30 min.", Condition.PAUSE, null},
             {"🎯  Me concentrer à la demande", "Un bouton « Bloque-moi ça pendant 1 h ».", Condition.IMMEDIAT, null},
             {"🔑  Ouvrir seulement avec mon badge", "L’appli reste fermée tant que la puce NFC n’est pas bipée.",

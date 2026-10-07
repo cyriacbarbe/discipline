@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -119,7 +120,10 @@ public class BlocageActivity extends Ecran {
         TextView texte = Ui.ajouter(c, Ui.texte(this, "", 17, Ui.TEXTE2, false), 12);
         texte.setGravity(Gravity.CENTER);
 
-        if (!r.bloque) {
+        boolean aChoisir = r.bloque && type == Condition.DUREE_CHOISIE && r.dispoA <= maintenant;
+        if (aChoisir) {
+            dureeChoisie(c, titre, texte, r.cause, moteur, appli, maintenant);
+        } else if (!r.bloque) {
             titre.setText(appli + " est de nouveau disponible");
             Ui.ajouter(c, Ui.boutonPlein(this, "Ouvrir " + appli), 32).setOnClickListener(v -> ouvrirAppli());
         } else if (type == Condition.FRICTION) {
@@ -158,7 +162,7 @@ public class BlocageActivity extends Ecran {
             rallonge(c, moteur, maintenant);
         }
 
-        if (r.bloque) {
+        if (r.bloque && !aChoisir) {
             Limite finie = moteur.sessionFinie(paquet, maintenant, 5 * 60_000L);
             if (finie != null) {
                 titre.setText("⏱ Session terminée");
@@ -202,6 +206,8 @@ public class BlocageActivity extends Ecran {
                 return "Une pause à la mesure du temps que tu viens d’y passer.";
             case Condition.IMMEDIAT:
                 return "Tu as lancé un blocage de " + Condition.minutes(c.valeur) + ".";
+            case Condition.DUREE_CHOISIE:
+                return "Le temps que tu avais choisi est écoulé, et tu as demandé à la bloquer aussi longtemps ensuite.";
             default:
                 return "Limite atteinte.";
         }
@@ -429,6 +435,58 @@ public class BlocageActivity extends Ecran {
         titre.setGravity(Gravity.CENTER);
         Ui.ajouter(c, Ui.texte(this, "Cette appli est dans une limite : si tu l’ouvres, le temps passé comptera.",
                 17, Ui.TEXTE2, false), 12).setGravity(Gravity.CENTER);
+        jauges(c, moteur, maintenant);
+        Ui.ajouter(c, Ui.boutonPlein(this, "Ouvrir (compte dans la limite)"), 24).setOnClickListener(v -> {
+            BlocageAccessibilityService.laisserPasser(paquet);
+            ouvrirAppli();
+        });
+        session(c, moteur, maintenant);
+        Ui.ajouter(c, Ui.boutonDiscret(this, "Non, je ferme"), 24).setOnClickListener(v -> fermer());
+    }
+
+    /** Durées proposées à l'ouverture, jusqu'au plus que la règle permet. */
+    private static final int[] DUREES = {5, 10, 15, 20, 30, 45, 60, 90, 120};
+
+    /**
+     * Règle « Durée choisie à l'ouverture » : on dit pour combien de temps on vient, l'appli se
+     * fermera à la fin et, case cochée, restera bloquée aussi longtemps. Le temps passé ici ne compte pas.
+     */
+    private void dureeChoisie(LinearLayout c, TextView titre, TextView texte, Condition cause, Moteur moteur,
+                              String appli, long maintenant) {
+        titre.setText(appli);
+        long fin = donnees.etat(cause.id).optLong("fin");
+        texte.setText(fin > 0 && maintenant - fin < 60_000L ? "Le temps que tu avais choisi est écoulé. Tu y retournes ?"
+                : "Pour combien de temps ?");
+        CheckBox bloquer = Ui.caseACocher(this, "Ensuite, la bloquer aussi longtemps", true);
+        List<Integer> durees = new ArrayList<>();
+        for (int m : DUREES) {
+            if (m < cause.valeur) {
+                durees.add(m);
+            }
+        }
+        durees.add(cause.valeur);
+        LinearLayout rangee = null;
+        for (int i = 0; i < durees.size(); i++) {
+            int m = durees.get(i);
+            if (i % 3 == 0) {
+                rangee = Ui.ajouter(c, Ui.rangee(this), i == 0 ? 24 : 8);
+            } else {
+                rangee.addView(Ui.petit(this, "  "));
+            }
+            Button b = Ui.bouton(this, Condition.minutes(m), Ui.VERT);
+            b.setOnClickListener(v -> {
+                moteur.choisirDuree(cause, m, bloquer.isChecked(), Horloge.maintenant());
+                BlocageAccessibilityService.laisserPasser(paquet);
+                ouvrirAppli();
+            });
+            Ui.etirer(rangee, b);
+        }
+        Ui.ajouter(c, bloquer, 16);
+        jauges(c, moteur, maintenant);
+    }
+
+    /** Une carte par limite qui vise l'appli : sa règle, ou sa jauge (pris, reste). */
+    private void jauges(LinearLayout c, Moteur moteur, long maintenant) {
         for (Limite l : moteur.limitesPour(paquet, maintenant)) {
             if (Moteur.condSessions(l) != null) {
                 continue;
@@ -449,12 +507,6 @@ public class BlocageActivity extends Ecran {
                     : res.jaugeFait + " sur " + res.jaugeMax) + " " + res.jauge.periode.enCours()
                     + " · il reste " + (temps ? Ui.duree(reste) : reste + unite)), 6);
         }
-        Ui.ajouter(c, Ui.boutonPlein(this, "Ouvrir (compte dans la limite)"), 24).setOnClickListener(v -> {
-            BlocageAccessibilityService.laisserPasser(paquet);
-            ouvrirAppli();
-        });
-        session(c, moteur, maintenant);
-        Ui.ajouter(c, Ui.boutonDiscret(this, "Non, je ferme"), 24).setOnClickListener(v -> fermer());
     }
 
     /** Une limite de sessions couvre l'appli : l'ouvrir quand même en consomme une, à l'horloge. */

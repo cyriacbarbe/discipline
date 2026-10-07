@@ -229,3 +229,22 @@ compte. Code : `Garant.java` (état, liens, vérification), `GarantActivity`
   on lui renvoie une invitation (clé active 72 h plus tard).
 - Honnêteté restante : l'invitation du premier garant passe par ton téléphone,
   tu pourrais y répondre toi-même. Le reste est infalsifiable sans sa clé.
+
+## v1.13 — durée choisie à l'ouverture
+
+- **Dixième type de règle** (`Condition.DUREE_CHOISIE`, « ⏳ Choisir ma durée à
+  chaque ouverture ») : à l'ouverture d'une appli de la limite, l'écran de
+  blocage demande « Pour combien de temps ? » (5, 10, 15… jusqu'au maximum
+  réglé dans la règle, `valeur`), avec la case « Ensuite, la bloquer aussi
+  longtemps », cochée d'office.
+- **État** (`etat(c.id)`) : `fin` = fin du temps choisi, `pause` = fin du
+  blocage qui suit (0 si la case est décochée) ; posés par
+  `Moteur.choisirDuree`. Le temps court **à l'horloge** et vaut pour toutes
+  les applis de la limite, comme une session.
+- À la fin : bulle 30 s avant, puis l'écran revient — compte à rebours du
+  blocage si la case était cochée, sinon un nouveau choix de durée.
+- Se combine en ET/OU avec les autres règles (un temps par jour continue de
+  compter) ; la page d'accueil v1.10 ne s'ajoute pas par-dessus, ses jauges
+  sont reprises sous le choix de durée (`BlocageActivity.jauges`).
+- Baisser le maximum durcit ; le monter passe par l'anti-triche. Décocher la
+  case est libre, c'est voulu.

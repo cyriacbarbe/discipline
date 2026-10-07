@@ -270,6 +270,9 @@ public class LimiteEditActivity extends Ecran {
                 reglette(carte, "Durée du blocage", cond.valeur, MIN, 1, x -> cond.valeur = x);
                 Ui.ajouter(carte, Ui.petit(this, "Se lance depuis l’accueil avec le bouton « Bloque-moi ça »."), 4);
                 break;
+            case Condition.DUREE_CHOISIE:
+                reglette(carte, "Au plus", cond.valeur, MIN, 1, x -> cond.valeur = x);
+                break;
             case Condition.NFC:
                 Ui.ajouter(carte, Ui.corps(this, "Un bip du badge débloque :"), 10);
                 carte.addView(Ui.choixUnique(this, new String[]{"une session", "pendant X minutes",
@@ -535,7 +538,8 @@ public class LimiteEditActivity extends Ecran {
     // ---- Action et écran de blocage ----------------------------------------
 
     private boolean ecranForce() {
-        return l.conditionDeType(Condition.FRICTION) != null || l.conditionDeType(Condition.NFC) != null;
+        return l.conditionDeType(Condition.FRICTION) != null || l.conditionDeType(Condition.NFC) != null
+                || l.conditionDeType(Condition.DUREE_CHOISIE) != null;
     }
 
     private void action(LinearLayout c) {

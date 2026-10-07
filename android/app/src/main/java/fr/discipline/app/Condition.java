@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Une condition d'une limite : l'un des neuf types du cahier des charges, avec ses réglages. */
+/** Une condition d'une limite : l'un des dix types du cahier des charges, avec ses réglages. */
 class Condition {
     static final int TEMPS = 1;
     static final int OUVERTURES = 2;
@@ -19,7 +19,8 @@ class Condition {
     static final int FRICTION = 7;
     static final int IMMEDIAT = 8;
     static final int NFC = 9;
-    static final int NOMBRE_TYPES = 9;
+    static final int DUREE_CHOISIE = 10;
+    static final int NOMBRE_TYPES = 10;
 
     static final int NFC_SESSION = 0;
     static final int NFC_MINUTES = 1;
@@ -27,7 +28,7 @@ class Condition {
 
     String id = Donnees.nouvelId();
     int type;
-    /** Minutes (temps, durée, pause, blocage), ouvertures, sessions ou secondes (friction) selon le type. */
+    /** Minutes (temps, durée, pause, blocage, durée choisie : le plus qu'on peut prendre), ouvertures, sessions ou secondes (friction) selon le type. */
     int valeur;
     /** SESSIONS : durée max d'une session (min). NFC : minutes de déblocage. */
     int valeur2;
@@ -97,6 +98,8 @@ class Condition {
                 return coef >= a.coef;
             case FRICTION:
                 return modeFriction == a.modeFriction && valeur >= a.valeur && (doubler || !a.doubler);
+            case DUREE_CHOISIE:
+                return valeur <= a.valeur;
             case NFC:
                 return modeNfc == a.modeNfc && (modeNfc != NFC_MINUTES || valeur2 <= a.valeur2)
                         && (a.badges.isEmpty() || !badges.isEmpty() && a.badges.containsAll(badges));
@@ -126,6 +129,7 @@ class Condition {
             case FRICTION: c.valeur = 15; break;
             case IMMEDIAT: c.valeur = 60; break;
             case NFC: c.valeur2 = 15; break;
+            case DUREE_CHOISIE: c.valeur = 30; break;
             default: break;
         }
         return c;
@@ -142,6 +146,7 @@ class Condition {
             case FRICTION: return "Friction à l’ouverture";
             case IMMEDIAT: return "Blocage immédiat";
             case NFC: return "Badge NFC";
+            case DUREE_CHOISIE: return "Durée choisie à l’ouverture";
             default: return "?";
         }
     }
@@ -157,6 +162,8 @@ class Condition {
             case FRICTION: return "Compte à rebours de X s avant d’accéder à l’appli.";
             case IMMEDIAT: return "« Bloque-moi ça pendant X », lancé à la main.";
             case NFC: return "Fermée tant que la puce n’est pas bipée.";
+            case DUREE_CHOISIE: return "À chaque ouverture, tu dis pour combien de temps (X min au plus) ; ensuite l’appli se ferme, "
+                    + "et reste bloquée aussi longtemps si la case est cochée.";
             default: return "";
         }
     }
@@ -205,6 +212,7 @@ class Condition {
                 }
                 return "compte à rebours de " + valeur + " s" + (doubler ? ", qui double à chaque ouverture" : "");
             case IMMEDIAT: return "blocage de " + valeur + " min à la demande";
+            case DUREE_CHOISIE: return "durée choisie à l’ouverture, " + minutes(valeur) + " au plus";
             case NFC:
                 return (badges.isEmpty() ? "badge NFC" : badges.size() == 1 ? "1 badge précis" : badges.size() + " badges précis")
                         + ", déblocage : " + (modeNfc == NFC_SESSION ? "une session"

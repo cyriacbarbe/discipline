@@ -315,7 +315,9 @@ public class BlocageAccessibilityService extends AccessibilityService {
                 bloquante = l;
                 resultatBloquant = r;
             }
-            if (changement && r.ouverture && !passe && aAccueillir == null && Moteur.condSessions(l) == null) {
+            // Une durée choisie à l'ouverture a déjà sa propre page : pas d'accueil en plus.
+            if (changement && r.ouverture && !passe && aAccueillir == null && Moteur.condSessions(l) == null
+                    && l.conditionDeType(Condition.DUREE_CHOISIE) == null) {
                 aAccueillir = l;
             }
         }
@@ -336,12 +338,21 @@ public class BlocageAccessibilityService extends AccessibilityService {
             Limite l = limites.get(i);
             Moteur.Resultat r = resultats.get(i);
             // Une friction ou un badge à passer n'est pas un refus : l'ouverture se comptera si elle aboutit.
-            boolean aPasser = r.cause != null && (r.cause.type == Condition.FRICTION || r.cause.type == Condition.NFC);
+            boolean aPasser = r.cause != null && (r.cause.type == Condition.FRICTION || r.cause.type == Condition.NFC
+                    || r.cause.type == Condition.DUREE_CHOISIE && r.dispoA <= maintenant);
             if (changement && (r.ouverture || passe) && !aPasser) {
                 donnees.compter(l.id, r.bloque ? Donnees.BLOQUEES : Donnees.AUTORISEES);
             }
             if (!r.bloque) {
                 bulles(l, paquet, r.restant);
+            }
+            Condition choisie = l.conditionDeType(Condition.DUREE_CHOISIE);
+            if (choisie != null) {
+                long reste = donnees.etat(choisie.id).optLong("fin") - maintenant;
+                Long avant = restantsPrecedents.put(choisie.id, reste);
+                if (avant != null && avant > 30_000L && reste <= 30_000L && reste > 0) {
+                    afficherBulle("⏳ " + Applications.nom(this, paquet) + " : plus que 30 s", 4000);
+                }
             }
         }
         if (bloquante == null) {
@@ -362,7 +373,8 @@ public class BlocageAccessibilityService extends AccessibilityService {
         int type = r.cause == null ? 0 : r.cause.type;
         long maintenant = Horloge.maintenant();
         // Une session à proposer ou qui vient de finir : c'est l'écran de blocage qui l'explique.
-        boolean ecranObligatoire = type == Condition.FRICTION || type == Condition.NFC || paquet.equals(sortieDImage)
+        boolean ecranObligatoire = type == Condition.FRICTION || type == Condition.NFC
+                || type == Condition.DUREE_CHOISIE || paquet.equals(sortieDImage)
                 || moteur.sessionPossible(paquet, maintenant) != null
                 || moteur.sessionFinie(paquet, maintenant, 5 * 60_000L) != null;
         String dispo = r.dispoA > 0 ? ", de nouveau dans " + Ui.duree(r.dispoA - maintenant) : "";
@@ -505,7 +517,8 @@ public class BlocageAccessibilityService extends AccessibilityService {
                 continue;
             }
             Moteur.Resultat r = bloque(lecteur.getPackageName(), maintenant);
-            if (r != null && r.cause != null && (r.cause.estQuota() || r.cause.type == Condition.IMMEDIAT)) {
+            if (r != null && r.cause != null && (r.cause.estQuota() || r.cause.type == Condition.IMMEDIAT
+                    || r.cause.type == Condition.DUREE_CHOISIE)) {
                 lecteur.getTransportControls().pause();
             }
         }
