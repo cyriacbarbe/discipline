@@ -123,6 +123,21 @@ public class ParametresActivity extends Ecran {
         liens.addView(Ui.lien(this, "Anti-triche", donnees.delaiAssouplissement == 0 && !donnees.nfcPourModifier
                 ? "Libre" : "Activé", v -> startActivity(new Intent(this, AntiTricheActivity.class))));
 
+        if (Synchro.configuree()) {
+            LinearLayout pc = Ui.ajouter(c, Ui.carte(this), 8);
+            String code = Synchro.code(this);
+            long reussie = Synchro.derniereReussie(this);
+            pc.addView(Ui.lien(this, "💻 Code pour le PC", code, v -> {
+                getSystemService(android.content.ClipboardManager.class)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Code Discipline", code));
+                android.widget.Toast.makeText(this, "Code copié", android.widget.Toast.LENGTH_SHORT).show();
+            }));
+            pc.addView(Ui.petit(this, "À saisir une fois dans Discipline sur l’ordinateur : tes limites s’y appliquent "
+                    + "aussi, et le temps passé sur le PC et dans Firefox compte ici. "
+                    + (reussie == 0 ? "Pas encore synchronisé." : "Dernière synchro : " + new java.text.SimpleDateFormat("d MMM 'à' HH:mm",
+                    java.util.Locale.FRANCE).format(reussie) + ".")));
+        }
+
         LinearLayout sauvegarde = Ui.ajouter(c, Ui.carte(this), 8);
         sauvegarde.addView(Ui.lien(this, "Exporter le réglage", "", v -> startActivityForResult(
                 new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")

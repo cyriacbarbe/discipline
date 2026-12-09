@@ -46,6 +46,8 @@ limitées par jour, un déblocage par puce NFC. Java natif, même stack que
 
 - [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md) — refonte v1
   (moteur de limites, accueil, stats) et, en fin de fichier, ses écarts.
+- [docs/SYNCHRO_PC.md](docs/SYNCHRO_PC.md) — téléphone, PC et Firefox reliés
+  par Supabase (en cours).
 
 ## Fait (codé, tests sur téléphone en cours)
 

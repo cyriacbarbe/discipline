@@ -355,6 +355,19 @@ final class Donnees {
         return o;
     }
 
+    /**
+     * Ce que le PC et Firefox doivent savoir pour appliquer les mêmes limites :
+     * le réglage et les états (sessions, déblocages, vacances), sans les secrets
+     * (personne de confiance, garants) ni les raisons données.
+     */
+    synchronized JSONObject pourSynchro() {
+        JSONObject o = json();
+        for (String cle : new String[]{"motifs", "confiance", "garant", "connues", "widgets", "widget"}) {
+            o.remove(cle);
+        }
+        return o;
+    }
+
     private JSONObject json() {
         try {
             JSONObject o = new JSONObject();

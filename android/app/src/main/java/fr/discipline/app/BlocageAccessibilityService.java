@@ -96,6 +96,7 @@ public class BlocageAccessibilityService extends AccessibilityService {
             Declencheurs.verifier(BlocageAccessibilityService.this, donnees, Horloge.maintenant());
             Bilan.verifier(BlocageAccessibilityService.this, Horloge.maintenant());
             Widget.siBesoin(BlocageAccessibilityService.this, Horloge.maintenant());
+            Synchro.peutEtre(BlocageAccessibilityService.this);
             handler.postDelayed(this, TIC);
         }
     };
