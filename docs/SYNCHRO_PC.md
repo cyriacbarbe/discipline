@@ -45,3 +45,52 @@ de Facebook sur le téléphone + 10 min sur Firefox = 30 min partout.
 Firefox n'installe durablement qu'une extension signée par Mozilla (gratuit,
 sans publication : `web-ext sign`, compte Mozilla et clé à créer par
 l'utilisateur).
+
+## Étapes 2 et 3 : le programme PC et l'extension Firefox (`pc/`)
+
+Fait le 10/12/2026.
+
+- **Programme** (`pc/src/`, Java 17) : `pc/construire.sh` compile **les fichiers
+  du téléphone tels quels** (`Moteur`, `Limite`, `Condition`, `Periode`,
+  `Cibles`, `Sites`, `Journal`, `Donnees`, `Horloge`) avec des doublures
+  d'Android (`pc/src/android/…` : `Context` = un dossier, `SharedPreferences`
+  = un JSON) et des versions PC réduites de `Applications`, `Garant`,
+  `Declencheurs`, `Ui`. Une correction du moteur côté Android vaut donc
+  aussitôt pour le PC (il suffit de reconstruire). org.json est dans
+  `pc/lib/` (jar Maven, vérifié par sha1).
+- `SynchroPc` : appareil `pc`, chaque minute. **N'appelle jamais `/api/lier`**
+  et n'envoie jamais de réglage : le code se vérifie par `/api/recevoir`
+  (« null » = code faux). Le réglage reçu est écrit dans
+  `discipline_v1.json` puis `Donnees` est relu.
+- `Surveillant` (toutes les 2 s) : clé au premier plan = l'onglet de Firefox
+  (`Sites.cleDeLAdresse`, signalé par l'extension) ou l'appli Windows
+  (`PremierPlan` : un PowerShell resté ouvert qui lit GetForegroundWindow ;
+  table processus → paquet dans `Applications`, complétable par
+  `%USERPROFILE%\.discipline\applis.txt`). Appli bloquée : fermée (taskkill,
+  puis de force si elle revient) et bulle près de l'horloge.
+- **Extension** (`pc/firefox/`, Manifest V2) : `fond.js` envoie l'adresse de
+  l'onglet actif et le focus ; le programme répond (`decision`) ; page
+  `bloque.html` ou bulle dans la page. Lien par la messagerie native :
+  Firefox lance `hote.bat` (= le jar en mode `hote`), qui relaie vers le
+  programme sur `127.0.0.1:47615`.
+- Données : `%USERPROFILE%\.discipline` (journal, réglage reçu, code).
+
+Écarts voulus avec le téléphone :
+- les listes blanches « tout sauf » ne s'appliquent pas au PC (elles
+  bloqueraient tout Firefox) ;
+- badge, friction, durée choisie, session à lancer : à faire sur le
+  téléphone, le PC bloque en attendant et suit à la synchro suivante ;
+- pas de page d'accueil à l'ouverture ni de rallonge sur le PC.
+
+Installer ou mettre à jour (PowerShell, hors de l'appli Claude, car il écrit
+dans le registre et le dossier Démarrage) :
+`bash pc/construire.sh` puis `powershell -ExecutionPolicy Bypass -File pc\installer.ps1`.
+`pc\desinstaller.ps1` fait l'inverse.
+
+Extension : pour essayer, `about:debugging` → « Ce Firefox » → « Charger un
+module temporaire » → `pc/firefox/manifest.json` (perdue à la fermeture de
+Firefox). Pour de bon : la faire signer par Mozilla, sans publication. Soit
+envoyer `pc/build/discipline-firefox.zip` sur addons.mozilla.org → Developer
+Hub → « Soumettre un module » → « Sur votre propre site » (aucun outil à
+installer), soit `npx web-ext sign --channel=unlisted` avec la clé d'API du
+compte. Le compte Mozilla et la clé sont à créer par l'utilisateur.

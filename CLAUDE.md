@@ -76,3 +76,4 @@ limitées par jour, un déblocage par puce NFC. Java natif, même stack que
 - v1.12 : réactiver une limite reprend le compte de la période (le temps passé limite coupée compte), nom de la limite modifiable en haut de l’écran d’édition.
 - v1.13 : règle « Durée choisie à l’ouverture » (on dit pour combien de temps à chaque lancement, puis l’appli se ferme et, case cochée, reste bloquée aussi longtemps).
 - v1.14 : synchro avec le PC et Firefox (`Synchro`, API `site/api/` + base Neon) : le téléphone envoie réglage et passages chaque minute et compte le temps des autres appareils pour les limites qui les visent ; code de liaison dans les Paramètres.
+- PC (`pc/`) : programme Java (moteur du téléphone compilé tel quel) + extension Firefox, voir fin de `docs/SYNCHRO_PC.md`.

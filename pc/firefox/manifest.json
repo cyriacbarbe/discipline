@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "Discipline",
+  "version": "1.0",
+  "description": "Applique dans Firefox les limites réglées sur le téléphone, avec le programme Discipline du PC.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "discipline@discipline-garant.vercel.app",
+      "strict_min_version": "91.0"
+    }
+  },
+  "icons": { "48": "icone.svg", "96": "icone.svg" },
+  "permissions": ["nativeMessaging", "tabs", "idle", "notifications", "<all_urls>"],
+  "background": { "scripts": ["fond.js"] }
+}
