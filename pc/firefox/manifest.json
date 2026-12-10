@@ -6,7 +6,8 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "discipline@discipline-garant.vercel.app",
-      "strict_min_version": "91.0"
+      "strict_min_version": "91.0",
+      "data_collection_permissions": { "required": ["none"] }
     }
   },
   "icons": { "48": "icone.svg", "96": "icone.svg" },
