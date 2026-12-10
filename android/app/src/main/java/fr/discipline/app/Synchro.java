@@ -17,14 +17,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Relie le téléphone au PC et à Firefox par Supabase (voir docs/SYNCHRO_PC.md) :
+ * Relie le téléphone au PC et à Firefox par l'API du site Vercel (voir docs/SYNCHRO_PC.md) :
  * chaque minute, envoie le réglage (s'il a changé) et les passages récents du
  * téléphone, puis reçoit ceux des autres appareils dans le {@link Journal}.
  * Le code de liaison, tiré ici au premier lancement, se saisit une fois sur le PC.
  */
 final class Synchro {
-    static final String URL_SUPABASE = "";
-    static final String CLE_PUBLIQUE = "";
+    static final String URL_API = "https://discipline-garant.vercel.app/api/";
     private static final String APPAREIL = "telephone";
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final long MINUTE = 60_000L;
@@ -40,7 +39,7 @@ final class Synchro {
     }
 
     static boolean configuree() {
-        return !URL_SUPABASE.isEmpty();
+        return !URL_API.isEmpty();
     }
 
     /** Le code de liaison, en groupes de 4 (« K7QM-2HXA-… ») ; tiré au premier appel. */
@@ -138,22 +137,20 @@ final class Synchro {
         p.edit().putLong("version", r.optLong("version")).putLong("reussie", System.currentTimeMillis()).apply();
     }
 
-    /** Appelle une fonction Supabase (POST /rest/v1/rpc/…) et rend le corps de la réponse. */
+    /** Appelle l'API (POST /api/lier, envoyer ou recevoir) et rend le corps de la réponse. */
     private static String appeler(String fonction, JSONObject corps) throws Exception {
-        HttpURLConnection connexion = (HttpURLConnection) new URL(URL_SUPABASE + "/rest/v1/rpc/" + fonction).openConnection();
+        HttpURLConnection connexion = (HttpURLConnection) new URL(URL_API + fonction).openConnection();
         connexion.setConnectTimeout(10_000);
         connexion.setReadTimeout(15_000);
         connexion.setRequestMethod("POST");
         connexion.setDoOutput(true);
-        connexion.setRequestProperty("apikey", CLE_PUBLIQUE);
-        connexion.setRequestProperty("Authorization", "Bearer " + CLE_PUBLIQUE);
         connexion.setRequestProperty("Content-Type", "application/json");
         try {
             try (OutputStream sortie = connexion.getOutputStream()) {
                 sortie.write(corps.toString().getBytes(StandardCharsets.UTF_8));
             }
             if (connexion.getResponseCode() / 100 != 2) {
-                throw new IllegalStateException("Supabase " + connexion.getResponseCode());
+                throw new IllegalStateException("API " + connexion.getResponseCode());
             }
             StringBuilder s = new StringBuilder();
             try (BufferedReader lecteur = new BufferedReader(new InputStreamReader(connexion.getInputStream(), StandardCharsets.UTF_8))) {

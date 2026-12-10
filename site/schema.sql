@@ -1,8 +1,9 @@
 -- Discipline : synchro téléphone ↔ PC ↔ Firefox (voir docs/SYNCHRO_PC.md).
--- Les tables sont fermées au public (RLS sans politique) : tout passe par les
--- fonctions ci-dessous, qui exigent le code de liaison tiré par le téléphone.
+-- Base Neon du projet Vercel « site ». Seule l'API (site/api/) s'y connecte, et
+-- elle ne fait qu'appeler les fonctions ci-dessous, qui exigent le code de
+-- liaison tiré par le téléphone.
 
-create extension if not exists pgcrypto with schema extensions;
+create extension if not exists pgcrypto;
 
 -- Empreinte du code de liaison (une seule ligne).
 create table if not exists liaison (
@@ -31,18 +32,14 @@ create table if not exists passages (
 );
 create index if not exists passages_par_version on passages (version);
 
-alter table liaison enable row level security;
-alter table reglages enable row level security;
-alter table passages enable row level security;
-
 create or replace function lie(code text) returns boolean
-language sql stable security definer set search_path = public, extensions as $$
+language sql stable security definer set search_path = public as $$
   select exists (select 1 from liaison where empreinte = encode(digest(code, 'sha256'), 'hex'));
 $$;
 
 -- Le téléphone enregistre son code la première fois ; rend vrai si le code est le bon.
 create or replace function lier(code text) returns boolean
-language plpgsql security definer set search_path = public, extensions as $$
+language plpgsql security definer set search_path = public as $$
 begin
   if length(code) < 16 then
     return false;
@@ -55,7 +52,7 @@ end $$;
 -- passages : [{cle, debut, fin}] ; reglages : null s'il n'a pas changé.
 create or replace function envoyer(code text, appareil text, passages jsonb, reglages jsonb)
 returns boolean
-language plpgsql security definer set search_path = public, extensions as $$
+language plpgsql security definer set search_path = public as $$
 begin
   if not lie(code) then
     return false;
@@ -63,7 +60,7 @@ begin
   insert into public.passages as p (appareil, cle, debut, fin)
     select envoyer.appareil, x->>'cle', (x->>'debut')::bigint, (x->>'fin')::bigint
     from jsonb_array_elements(coalesce(envoyer.passages, '[]'::jsonb)) x
-    on conflict (appareil, cle, debut) do update
+    on conflict on constraint passages_pkey do update
       set fin = greatest(p.fin, excluded.fin), version = nextval('passages_version');
   if envoyer.reglages is not null then
     insert into public.reglages (id, contenu, maj) values (1, envoyer.reglages, now())
@@ -76,7 +73,7 @@ end $$;
 -- plus), et le réglage du téléphone. null si le code est faux.
 create or replace function recevoir(code text, appareil text, apres bigint)
 returns jsonb
-language plpgsql stable security definer set search_path = public, extensions as $$
+language plpgsql stable security definer set search_path = public as $$
 declare
   depuis bigint := (extract(epoch from now()) * 1000)::bigint - 35::bigint * 86400000;
 begin
@@ -93,8 +90,3 @@ begin
     'reglages', (select contenu from public.reglages where id = 1),
     'reglagesMaj', (select (extract(epoch from maj) * 1000)::bigint from public.reglages where id = 1));
 end $$;
-
-revoke all on function lie(text) from public, anon, authenticated;
-grant execute on function lier(text) to anon;
-grant execute on function envoyer(text, text, jsonb, jsonb) to anon;
-grant execute on function recevoir(text, text, bigint) to anon;

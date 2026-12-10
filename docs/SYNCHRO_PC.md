@@ -15,11 +15,16 @@ de Facebook sur le téléphone + 10 min sur Firefox = 30 min partout.
   (`com.facebook.katana`), une partie (`…#reels`) ou un site
   (`site:facebook.com`). `Sites.java` relie déjà site et appli.
 
-## Serveur : Supabase (projet propre à Discipline)
+## Serveur : Vercel + Neon (comme portiers, billings, marché de Noël)
 
-- `supabase/schema.sql` fait foi. Tables fermées au public : tout passe par
-  deux fonctions qui exigent le **code de liaison** (secret tiré au hasard par
-  le téléphone, haché côté serveur, saisi une fois sur le PC).
+- Supabase écarté : le plan gratuit n'a que deux projets actifs, déjà pris.
+- Projet Vercel `site` (`discipline-garant.vercel.app`, celui des garants) :
+  `site/api/[fonction].js` répond à `POST /api/lier`, `/api/envoyer`,
+  `/api/recevoir` et passe chaque appel à la fonction SQL du même nom.
+- Base Neon branchée par l'intégration Vercel (`DATABASE_URL`).
+  `site/schema.sql` fait foi : les fonctions exigent le **code de liaison**
+  (secret tiré au hasard par le téléphone, haché côté serveur, saisi une fois
+  sur le PC). Déploiement à la main : `cd site && vercel --prod`.
 - `reglages` : le réglage du téléphone (`Donnees` sans confiance, garants,
   motifs, applis connues), envoyé quand il change.
 - `passages` : les intervalles (appareil, clé, début, fin) de chaque appareil.
@@ -29,7 +34,7 @@ de Facebook sur le téléphone + 10 min sur Firefox = 30 min partout.
 
 ## Étapes
 
-1. Supabase + téléphone qui envoie réglage et passages, et reçoit ceux des
+1. Serveur + téléphone qui envoie réglage et passages, et reçoit ceux des
    autres (`Synchro.java`, code de liaison dans les Paramètres).
 2. Programme PC (Java, reprend `Moteur`, `Limite`, `Condition`, `Periode`,
    `Cibles`, `Sites`) + extension Firefox, reliée au programme par la
