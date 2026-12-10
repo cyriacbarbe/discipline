@@ -66,6 +66,14 @@ final class Synchro {
         return code.toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]", "");
     }
 
+    /** Confie au serveur un code court (6 chiffres, 10 min) que le PC échangera contre le code de liaison. Hors du fil principal. */
+    static boolean proposer(Context c, String court) throws Exception {
+        if (!prefs(c).getBoolean("lie", false)) {
+            return false;
+        }
+        return "true".equals(appeler("proposer", new JSONObject().put("code", normaliser(code(c))).put("court", court)).trim());
+    }
+
     /** Dernière synchro réussie (ms), 0 si jamais. */
     static long derniereReussie(Context c) {
         return prefs(c).getLong("reussie", 0);

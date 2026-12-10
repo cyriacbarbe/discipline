@@ -58,6 +58,7 @@ Fait le 10/12/2026.
   `Declencheurs`, `Ui`. Une correction du moteur côté Android vaut donc
   aussitôt pour le PC (il suffit de reconstruire). org.json est dans
   `pc/lib/` (jar Maven, vérifié par sha1).
+- Liaison du PC : le téléphone propose un code de 6 chiffres (`/api/proposer`, 10 min, effacé une fois servi, 5 essais faux l’annulent) ; le PC l’échange par `/api/appairer` contre le code de liaison, qu’il garde. Le code long est encore accepté.
 - `SynchroPc` : appareil `pc`, chaque minute. **N'appelle jamais `/api/lier`**
   et n'envoie jamais de réglage : le code se vérifie par `/api/recevoir`
   (« null » = code faux). Le réglage reçu est écrit dans

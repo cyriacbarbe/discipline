@@ -90,3 +90,51 @@ begin
     'reglages', (select contenu from public.reglages where id = 1),
     'reglagesMaj', (select (extract(epoch from maj) * 1000)::bigint from public.reglages where id = 1));
 end $$;
+
+-- Appairage par code court : le téléphone propose un code de 6 chiffres
+-- valable 10 minutes ; le PC qui le tape reçoit le code de liaison. Un seul
+-- code à la fois, effacé une fois servi ; 5 essais faux l'annulent.
+create table if not exists appairage (
+  id int primary key default 1 check (id = 1),
+  court text not null,
+  code text not null,
+  expire timestamptz not null,
+  essais int not null default 0
+);
+
+create or replace function proposer(code text, court text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not lie(code) or court !~ '^[0-9]{6}$' then
+    return false;
+  end if;
+  insert into appairage (court, code, expire) values (court, code, now() + interval '10 minutes')
+    on conflict (id) do update set court = excluded.court, code = excluded.code,
+      expire = excluded.expire, essais = 0;
+  return true;
+end $$;
+
+create or replace function appairer(court text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  a appairage;
+begin
+  select * into a from appairage where id = 1 for update;
+  if a is null then
+    return null;
+  end if;
+  if a.expire < now() then
+    delete from appairage;
+    return null;
+  end if;
+  if a.court <> appairer.court then
+    if a.essais >= 4 then
+      delete from appairage;
+    else
+      update appairage set essais = essais + 1;
+    end if;
+    return null;
+  end if;
+  delete from appairage;
+  return a.code;
+end $$;

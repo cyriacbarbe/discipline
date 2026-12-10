@@ -72,6 +72,12 @@ final class SynchroPc {
         }
     }
 
+    /** Code court du téléphone (6 chiffres, 10 min) → code de liaison ; null s'il est faux ou périmé. */
+    String appairer(String court) throws Exception {
+        String r = appeler("appairer", new JSONObject().put("court", court.replaceAll("[^0-9]", ""))).trim();
+        return r.equals("null") || r.length() < 3 ? null : new org.json.JSONTokener(r).nextValue().toString();
+    }
+
     /** Nouveau code : tout ce qui venait de l'ancien est oublié au prochain tour. */
     void enregistrer(String code) {
         prefs().edit().putString("code", code.trim()).putLong("version", 0).putLong("reglageMaj", 0).apply();

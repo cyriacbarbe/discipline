@@ -111,8 +111,8 @@ public final class Pc {
 
     /** Demande le code de liaison jusqu'à ce qu'il soit bon (ou qu'on renonce : on quitte). */
     static void demanderCode(SynchroPc synchro) {
-        String message = "Code de liaison du téléphone :\n"
-                + "Discipline sur le téléphone → Paramètres → « 💻 Code pour le PC ».";
+        String message = "Code à 6 chiffres affiché par le téléphone :\n"
+                + "Discipline sur le téléphone → Paramètres → « 💻 Relier un PC ».";
         while (true) {
             String code = JOptionPane.showInputDialog(null, message, "Discipline — relier ce PC", JOptionPane.QUESTION_MESSAGE);
             if (code == null || code.trim().isEmpty()) {
@@ -120,6 +120,20 @@ public final class Pc {
                     System.exit(0);
                 }
                 return;
+            }
+            if (code.replaceAll("[\\s-]", "").matches("[0-9]{6}")) {
+                // Code court : le serveur le change en code de liaison (une seule fois, 10 min).
+                try {
+                    String long_ = synchro.appairer(code);
+                    if (long_ == null) {
+                        message = "Ce code est faux ou périmé (10 min). Affiches-en un nouveau sur le téléphone :";
+                        continue;
+                    }
+                    code = long_;
+                } catch (Exception e) {
+                    message = "Pas de réseau ou serveur injoignable. Réessaie :";
+                    continue;
+                }
             }
             SynchroPc.Essai essai = synchro.essayer(code);
             if (essai == SynchroPc.Essai.BON) {

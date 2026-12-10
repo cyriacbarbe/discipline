@@ -23,6 +23,39 @@ public class ParametresActivity extends Ecran {
         rafraichir();
     }
 
+    /** Tire un code de 6 chiffres, le confie au serveur pour 10 min et l'affiche en grand : le PC le tape une fois. */
+    private void relierUnPc() {
+        String court = String.format(java.util.Locale.ROOT, "%06d", new java.security.SecureRandom().nextInt(1_000_000));
+        new Thread(() -> {
+            boolean ok;
+            try {
+                ok = Synchro.proposer(this, court);
+            } catch (Exception e) {
+                ok = false;
+            }
+            boolean reussi = ok;
+            runOnUiThread(() -> {
+                if (isFinishing()) {
+                    return;
+                }
+                if (!reussi) {
+                    android.widget.Toast.makeText(this, "Pas de réseau, ou téléphone pas encore synchronisé : réessaie dans une minute",
+                            android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                android.widget.TextView t = Ui.texte(this, court.substring(0, 3) + " " + court.substring(3), 40, Ui.TEXTE, true);
+                t.setGravity(android.view.Gravity.CENTER);
+                t.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 8));
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("Code pour le PC")
+                        .setView(t)
+                        .setMessage("À taper dans la fenêtre « Relier ce PC » de Discipline sur l’ordinateur. Valable 10 minutes, une seule fois.")
+                        .setPositiveButton("OK", null)
+                        .show();
+            });
+        }).start();
+    }
+
     /** Jour efface aussi l'heure, semaine efface tout : c'est un assouplissement, donc gardé par l'anti-triche. */
     private void remettreAZero() {
         String[] choix = {"L’heure en cours", "La journée", "La semaine"};
@@ -125,13 +158,8 @@ public class ParametresActivity extends Ecran {
 
         if (Synchro.configuree()) {
             LinearLayout pc = Ui.ajouter(c, Ui.carte(this), 8);
-            String code = Synchro.code(this);
             long reussie = Synchro.derniereReussie(this);
-            pc.addView(Ui.lien(this, "💻 Code pour le PC", code, v -> {
-                getSystemService(android.content.ClipboardManager.class)
-                        .setPrimaryClip(android.content.ClipData.newPlainText("Code Discipline", code));
-                android.widget.Toast.makeText(this, "Code copié", android.widget.Toast.LENGTH_SHORT).show();
-            }));
+            pc.addView(Ui.lien(this, "💻 Relier un PC", "Code à 6 chiffres, valable 10 min", v -> relierUnPc()));
             pc.addView(Ui.petit(this, "À saisir une fois dans Discipline sur l’ordinateur : tes limites s’y appliquent "
                     + "aussi, et le temps passé sur le PC et dans Firefox compte ici. "
                     + (reussie == 0 ? "Pas encore synchronisé." : "Dernière synchro : " + new java.text.SimpleDateFormat("d MMM 'à' HH:mm",
