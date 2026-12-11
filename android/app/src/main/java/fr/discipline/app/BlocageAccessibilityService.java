@@ -87,6 +87,7 @@ public class BlocageAccessibilityService extends AccessibilityService {
                     donnees.appliquerEnAttente();
                     donnees.enregistrer();
                 }
+                recaler();
                 preciser();
                 verifier(false);
                 secondaires(maintenant);
@@ -252,6 +253,31 @@ public class BlocageAccessibilityService extends AccessibilityService {
         cle = raffiner(paquet);
         journal.ouvrir(cle, maintenant);
         verifier(true);
+    }
+
+    /**
+     * Le premier plan n'est appris que par les événements, et il en manque : appli ouverte
+     * depuis l'écran verrouillé (événement ignoré, puis le déverrouillage remet l'appli d'avant
+     * l'extinction), retour par les applis récentes, événement sans nom d'activité. On le recale
+     * à chaque tic sur la fenêtre d'appli réellement active, sinon l'appli passe sans contrôle.
+     */
+    private void recaler() {
+        List<AccessibilityWindowInfo> fenetres;
+        try {
+            fenetres = getWindows();
+        } catch (RuntimeException e) {
+            return;
+        }
+        for (AccessibilityWindowInfo w : fenetres) {
+            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION || !w.isActive()) {
+                continue;
+            }
+            AccessibilityNodeInfo racine = w.getRoot();
+            if (racine != null && racine.getPackageName() != null) {
+                changerPremierPlan(racine.getPackageName().toString());
+            }
+            return;
+        }
     }
 
     /** Le site ou la partie d'appli a changé sans changer d'appli : c'est une nouvelle entrée. */

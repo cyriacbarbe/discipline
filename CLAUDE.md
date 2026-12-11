@@ -78,3 +78,4 @@ limitées par jour, un déblocage par puce NFC. Java natif, même stack que
 - v1.14 : synchro avec le PC et Firefox (`Synchro`, API `site/api/` + base Neon) : le téléphone envoie réglage et passages chaque minute et compte le temps des autres appareils pour les limites qui les visent ; code de liaison dans les Paramètres.
 - PC (`pc/`) : programme Java (moteur du téléphone compilé tel quel) + extension Firefox, voir fin de `docs/SYNCHRO_PC.md`.
 - v1.15 : « 💻 Relier un PC » affiche un code de 6 chiffres (10 min, une fois) ; le PC l’échange contre le code de liaison (`/api/proposer`, `/api/appairer`, table `appairage`).
+- v1.16 : le premier plan est recalé toutes les 2 s sur la fenêtre réellement active (une appli ouverte depuis l’écran verrouillé ou les récents ne passe plus sans contrôle).
