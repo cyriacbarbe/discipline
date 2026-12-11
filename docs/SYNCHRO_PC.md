@@ -95,3 +95,10 @@ envoyer `pc/build/discipline-firefox.zip` sur addons.mozilla.org → Developer
 Hub → « Soumettre un module » → « Sur votre propre site » (aucun outil à
 installer), soit `npx web-ext sign --channel=unlisted` avec la clé d'API du
 compte. Le compte Mozilla et la clé sont à créer par l'utilisateur.
+
+Fait le 11/12/2026 : version 1.0 signée (module privé `eb6bf90dc30d461aad98`
+sur le compte Mozilla de l'utilisateur), installée dans Firefox ;
+l'`.xpi` signé est gardé dans `%USERPROFILE%\.discipline\extension\`. Une
+nouvelle version : monter `version` dans le manifeste, « Envoyer une nouvelle
+version » sur la même fiche, télécharger le fichier signé (connecté, sinon 404).
+Mozilla exige `data_collection_permissions` dans le manifeste.
